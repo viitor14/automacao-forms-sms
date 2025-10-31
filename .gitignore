@@ -1,0 +1,53 @@
+# === Python Virtual Environments ===
+# Ignora a pasta do seu ambiente virtual.
+# Esta é a regra MAIS IMPORTANTE.
+/venv/
+/.venv/
+/env/
+/.env/
+
+# === Python Cache & Compiled Files ===
+# Ignora os arquivos de cache gerados pelo Python
+__pycache__/
+*.py[cod]
+*$py.class
+
+# === Arquivos de Dados (Segurança) ===
+# IMPORTANTE: Ignora planilhas. Você não deve enviar dados reais ou
+# sensíveis (como emails, telefones) para um repositório.
+# Se você tiver uma planilha de "exemplo" (sem dados reais),
+# você pode permitir ELA especificamente, mas é melhor ignorar todas.
+*.xlsx
+*.csv
+*.json
+
+# === Artefatos de Debug (Específicos do Nosso Projeto) ===
+# Ignora os arquivos que nossos scripts de depuração geraram
+debug_screenshot.png
+debug_page_source.html
+
+# === Logs ===
+# Ignora arquivos de log que você possa criar
+*.log
+
+# === Cache de Drivers (Selenium / webdriver-manager) ===
+# Ignora pastas de cache de drivers de navegador
+.wdm/
+.selenium/
+
+# === Arquivos de Configuração de IDE (Opcional, mas recomendado) ===
+# Visual Studio Code
+.vscode/
+# PyCharm
+.idea/
+
+# === Arquivos de Ambiente (Segredos) ===
+# Nunca envie arquivos que contenham senhas ou chaves de API
+.env
+.env.*
+
+# === Arquivos de Sistema Operacional ===
+# Windows
+Thumbs.db
+# macOS
+.DS_Store
