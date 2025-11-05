@@ -6,6 +6,7 @@ descobrir IDs, ler planilhas e preencher formulários.
 """
 
 import time
+import re
 import sys
 import pandas as pd  # <-- NOVO
 from selenium import webdriver
@@ -67,6 +68,7 @@ def descobrir_ids_do_form(form_url: str) -> dict:
     """
     FASE 1: Descobre os IDs e as perguntas.
     Retorna um dicionário: { 'Texto da Pergunta': 'id_entry', ... }
+    (Versão FINAL usando RegEx no 'data-params' - baseado na sua descoberta)
     """
     print("\n--- FASE 1: DESCOBRINDO IDs DO FORMULÁRIO ---")
     driver = configurar_driver(headless=True)
@@ -78,37 +80,64 @@ def descobrir_ids_do_form(form_url: str) -> dict:
         print(f"Abrindo URL em modo invisível: {form_url}")
         driver.get(form_url)
         print("Aguardando 5 segundos para a página carregar...")
-        time.sleep(5)
+        time.sleep(5) 
 
-        print("Procurando por todos os campos 'entry.'...")
-        elementos = driver.find_elements(By.XPATH, "//*[starts-with(@name, 'entry.')]")
+        print("Procurando por todos os 'data-params' relevantes...")
+        
+        # 1. Encontra QUALQUER elemento que tenha 'data-params'
+        elementos = driver.find_elements(By.XPATH, "//*[@data-params]")
         
         if not elementos:
-            print("NENHUM ID 'entry.' foi encontrado.")
+            print("NENHUM elemento com 'data-params' foi encontrado.")
             return {}
 
+        # 2. Define os padrões de RegEx (baseado no log que você pegou)
+        
+        # Padrão para o ID (ex: "[[933801774,")
+        # Captura (\d+) = qualquer número de dígitos
+        regex_id = re.compile(r'\[\[(\d+),')
+        
+        # Padrão para o Nome (ex: ',"Nome",null,0' ou ',"email",null,1')
+        # Captura (.+?) = qualquer texto entre as aspas
+        # \d = qualquer dígito (0 ou 1)
+        regex_nome = re.compile(r',&quot;(.+?)&quot;,null,\d')
+
         for el in elementos:
-            entry_id = el.get_attribute('name')
             try:
-                pergunta_div = el.find_element(By.XPATH, "../../../..")
-                texto_pergunta = pergunta_div.text.split('\n')[0].strip()
-                # Remove o '*' se a pergunta for obrigatória
-                texto_pergunta_limpa = texto_pergunta.replace('*', '').strip() 
+                # 3. Pega a string completa do 'data-params'
+                data_params = el.get_attribute('data-params')
 
-                if not texto_pergunta_limpa:
-                     texto_pergunta_limpa = f"ID_{entry_id}" # Fallback
+                # 4. Tenta encontrar os dois padrões na string
+                match_id = regex_id.search(data_params)
+                match_nome = regex_nome.search(data_params)
+
+                # 5. Se AMBOS foram encontrados, é uma pergunta válida
+                if match_id and match_nome:
+                    entry_id_num = match_id.group(1)      # ex: "933801774"
+                    texto_pergunta = match_nome.group(1)   # ex: "Nome"
+                    
+                    # Limpa o texto (remove * e espaços)
+                    texto_pergunta_limpa = texto_pergunta.replace('*', '').strip()
+                    
+                    # Monta o ID final
+                    entry_id_completo = f"entry.{entry_id_num}"
+                    
+                    if texto_pergunta_limpa and entry_id_completo:
+                        print(f"  -> ID: {entry_id_completo} (Pergunta: '{texto_pergunta_limpa}')")
+                        mapa_pergunta_id[texto_pergunta_limpa] = entry_id_completo
                 
-                print(f"  -> ID: {entry_id} (Pergunta: '{texto_pergunta_limpa}')")
-                mapa_pergunta_id[texto_pergunta_limpa] = entry_id
-
-            except NoSuchElementException:
-                pass # Ignora elementos que não têm pergunta
+            except Exception:
+                # Ignora 'data-params' que não batem com o padrão
+                pass 
             
     except Exception as e:
         print(f"Ocorreu um erro ao procurar elementos: {e}")
     finally:
         if driver:
             driver.quit()
+    
+    if not mapa_pergunta_id:
+        print("NENHUM ID 'entry.' foi encontrado. Verifique a URL e a estrutura do form.")
             
     return mapa_pergunta_id
 
