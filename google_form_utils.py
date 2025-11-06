@@ -68,7 +68,7 @@ def descobrir_ids_do_form(form_url: str) -> dict:
     """
     FASE 1: Descobre os IDs e as perguntas.
     Retorna um dicionário: { 'Texto da Pergunta': 'id_entry', ... }
-    (Versão FINAL usando RegEx no 'data-params' - baseado na sua descoberta)
+    (CORREÇÃO FINAL: Corrigindo o RegEx de &quot; para ")
     """
     print("\n--- FASE 1: DESCOBRINDO IDs DO FORMULÁRIO ---")
     driver = configurar_driver(headless=True)
@@ -94,13 +94,13 @@ def descobrir_ids_do_form(form_url: str) -> dict:
         # 2. Define os padrões de RegEx (baseado no log que você pegou)
         
         # Padrão para o ID (ex: "[[933801774,")
-        # Captura (\d+) = qualquer número de dígitos
         regex_id = re.compile(r'\[\[(\d+),')
         
+        # --- A CORREÇÃO ESTÁ AQUI ---
         # Padrão para o Nome (ex: ',"Nome",null,0' ou ',"email",null,1')
-        # Captura (.+?) = qualquer texto entre as aspas
-        # \d = qualquer dígito (0 ou 1)
-        regex_nome = re.compile(r',&quot;(.+?)&quot;,null,\d')
+        # Trocado '&quot;' por '\"' (aspas normais, escapadas)
+        regex_nome = re.compile(r',"(.+?)",null,\d')
+        # --- FIM DA CORREÇÃO ---
 
         for el in elementos:
             try:
@@ -123,11 +123,12 @@ def descobrir_ids_do_form(form_url: str) -> dict:
                     entry_id_completo = f"entry.{entry_id_num}"
                     
                     if texto_pergunta_limpa and entry_id_completo:
-                        print(f"  -> ID: {entry_id_completo} (Pergunta: '{texto_pergunta_limpa}')")
-                        mapa_pergunta_id[texto_pergunta_limpa] = entry_id_completo
+                        # (Convertendo para minúsculas para facilitar a correspondência)
+                        texto_pergunta_final = texto_pergunta_limpa.lower()
+                        print(f"  -> ID: {entry_id_completo} (Pergunta: '{texto_pergunta_final}')")
+                        mapa_pergunta_id[texto_pergunta_final] = entry_id_completo
                 
             except Exception:
-                # Ignora 'data-params' que não batem com o padrão
                 pass 
             
     except Exception as e:
